@@ -91,6 +91,33 @@ function cmdBorrow(bookText, readerText) {
   return { code: 0, lines: [`Đã tạo phiếu ${loan.code}: ${loan.book} cho ${loan.reader}, hạn trả ${formatDate(loan.due_date)}`] };
 }
 
+// fold('Nguyễn Văn Hùng') -> 'nguyen van hung': bỏ dấu tiếng Việt, viết thường, bỏ khoảng trắng hai đầu.
+function fold(text) {
+  return String(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+// search <từ khóa>: sách có tên hoặc tác giả chứa từ khóa (bỏ dấu, không phân biệt hoa thường), theo thứ tự books.json.
+function cmdSearch(words) {
+  const typed = words.join(' ').trim();
+  const keyword = fold(typed);
+  const loans = readData('loans');
+  const found = readData('books').filter(b => fold(b.name).includes(keyword) || fold(b.author).includes(keyword));
+  if (!found.length) return { code: 0, lines: [`Không có sách nào khớp "${typed}"`] };
+  return {
+    code: 0,
+    lines: found.map(b => {
+      const left = copiesLeft(b, loans);
+      return `${b.code} | ${b.name} | ${b.author} | ${left > 0 ? `còn ${left}/${b.copies}` : 'hết bản'}`;
+    }),
+  };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Lệnh không có hoặc không biết: trả cách dùng, mã thoát 1.
@@ -100,6 +127,7 @@ function run(params) {
   if (command === 'overdue') return cmdOverdue();
   if (command === 'return') return cmdReturn(args[0]);
   if (command === 'borrow') return cmdBorrow(args[0], args[1]);
+  if (command === 'search') return cmdSearch(args);
   return { code: 1, errors: USAGE };
 }
 
