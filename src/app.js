@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả, cho biết còn bản hay hết',
 ];
 
 // normCode(' s03 ') -> 'S03': bỏ khoảng trắng hai đầu, viết hoa (mã không phân biệt hoa thường).
@@ -105,6 +106,7 @@ function fold(text) {
 // search <từ khóa>: sách có tên hoặc tác giả chứa từ khóa (bỏ dấu, không phân biệt hoa thường), theo thứ tự books.json.
 function cmdSearch(words) {
   const typed = words.join(' ').trim();
+  if (!typed) return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
   const keyword = fold(typed);
   const loans = readData('loans');
   const found = readData('books').filter(b => fold(b.name).includes(keyword) || fold(b.author).includes(keyword));

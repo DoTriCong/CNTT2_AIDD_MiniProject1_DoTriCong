@@ -5,6 +5,7 @@
 - `npm test`: chạy bộ test hợp đồng `test/contract.test.js`.
 - `node scripts/try.js books`: thử lệnh trên bản sao dữ liệu, hôm nay là 18/12/2026, in kết quả và dòng `mã thoát N`.
 - `node scripts/try.js borrow S03 BD05 + books`: nhiều lệnh nối bằng dấu `+`, chạy lần lượt trên cùng một bản sao.
+- `node scripts/try.js search mang`: tìm sách theo tên hoặc tác giả, gõ không dấu cũng được.
 - `TODAY=2026-12-23 node scripts/try.js overdue`: thử với ngày khác.
 
 ## Cấu trúc thư mục
