@@ -46,6 +46,22 @@ function cmdOverdue() {
   };
 }
 
+// return <mã phiếu>: ghi return_date là hôm nay; trả sau hạn thì thêm số ngày trễ.
+function cmdReturn(codeText) {
+  const typed = String(codeText === undefined ? '' : codeText).trim();
+  if (!typed) return { code: 1, errors: ['Cách dùng: node src/app.js return <mã phiếu>'] };
+  const loans = readData('loans');
+  const loan = loans.find(l => l.code === normCode(typed));
+  if (!loan) return { code: 1, errors: [`Không có phiếu ${typed}`] };
+  if (loan.return_date !== null) return { code: 1, errors: [`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`] };
+  const now = today();
+  loan.return_date = now;
+  writeData('loans', loans);
+  const late = daysBetween(loan.due_date, now);
+  const suffix = late > 0 ? ` (trễ ${late} ngày)` : '';
+  return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${suffix}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Lệnh không có hoặc không biết: trả cách dùng, mã thoát 1.
@@ -53,6 +69,7 @@ function run(params) {
   const [command, ...args] = params;
   if (command === 'books') return cmdBooks();
   if (command === 'overdue') return cmdOverdue();
+  if (command === 'return') return cmdReturn(args[0]);
   return { code: 1, errors: USAGE };
 }
 
