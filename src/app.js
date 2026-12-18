@@ -62,6 +62,35 @@ function cmdReturn(codeText) {
   return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${suffix}`] };
 }
 
+// borrow <mã sách> <mã bạn đọc>: kiểm lỗi theo thứ tự của hợp đồng, hợp lệ thì thêm phiếu mới.
+function cmdBorrow(bookText, readerText) {
+  const bookTyped = String(bookText === undefined ? '' : bookText).trim();
+  const readerTyped = String(readerText === undefined ? '' : readerText).trim();
+  if (!bookTyped || !readerTyped) return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
+  const book = readData('books').find(b => b.code === normCode(bookTyped));
+  if (!book) return { code: 1, errors: [`Không có sách ${bookTyped}`] };
+  const reader = readData('readers').find(r => r.code === normCode(readerTyped));
+  if (!reader) return { code: 1, errors: [`Không có bạn đọc ${readerTyped}`] };
+  const loans = readData('loans');
+  const now = today();
+  const held = openLoans(loans).filter(l => l.reader === reader.code);
+  if (held.some(l => l.due_date < now)) return { code: 1, errors: [`${reader.code} có sách quá hạn, cần trả trước khi mượn`] };
+  if (held.length >= 3) return { code: 1, errors: [`${reader.code} đang mượn 3 cuốn, không mượn thêm được`] };
+  if (copiesLeft(book, loans) <= 0) return { code: 1, errors: [`Sách ${book.code} đã hết bản`] };
+  const next = Math.max(0, ...loans.map(l => Number(l.code.replace(/\D/g, '')))) + 1;
+  const loan = {
+    code: 'PM' + String(next).padStart(3, '0'),
+    book: book.code,
+    reader: reader.code,
+    borrow_date: now,
+    due_date: addDays(now, 14),
+    return_date: null,
+  };
+  loans.push(loan);
+  writeData('loans', loans);
+  return { code: 0, lines: [`Đã tạo phiếu ${loan.code}: ${loan.book} cho ${loan.reader}, hạn trả ${formatDate(loan.due_date)}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Lệnh không có hoặc không biết: trả cách dùng, mã thoát 1.
@@ -70,6 +99,7 @@ function run(params) {
   if (command === 'books') return cmdBooks();
   if (command === 'overdue') return cmdOverdue();
   if (command === 'return') return cmdReturn(args[0]);
+  if (command === 'borrow') return cmdBorrow(args[0], args[1]);
   return { code: 1, errors: USAGE };
 }
 
