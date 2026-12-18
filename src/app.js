@@ -1,5 +1,8 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
+const { readData, writeData } = require('./store');
+const { today, addDays, daysBetween, formatDate } = require('./dates');
+
 const USAGE = [
   'Cách dùng:',
   '  node src/app.js books                           danh sách sách và số bản còn',
@@ -8,10 +11,34 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
+// normCode(' s03 ') -> 'S03': bỏ khoảng trắng hai đầu, viết hoa (mã không phân biệt hoa thường).
+function normCode(text) {
+  return String(text === undefined ? '' : text).trim().toUpperCase();
+}
+
+// Phiếu chưa trả (return_date là null).
+function openLoans(loans) {
+  return loans.filter(l => l.return_date === null);
+}
+
+// Số bản còn = copies trừ số phiếu chưa trả của sách đó.
+function copiesLeft(book, loans) {
+  return book.copies - openLoans(loans).filter(l => l.book === book.code).length;
+}
+
+// books: mỗi sách một dòng theo thứ tự trong books.json.
+function cmdBooks() {
+  const loans = readData('loans');
+  const lines = readData('books').map(b => `${b.code} | ${b.name} | ${b.author} | còn ${copiesLeft(b, loans)}/${b.copies}`);
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
-// Chưa làm lệnh nào: lệnh nào cũng trả cách dùng, mã thoát 1.
+// Lệnh không có hoặc không biết: trả cách dùng, mã thoát 1.
 function run(params) {
+  const [command, ...args] = params;
+  if (command === 'books') return cmdBooks();
   return { code: 1, errors: USAGE };
 }
 
