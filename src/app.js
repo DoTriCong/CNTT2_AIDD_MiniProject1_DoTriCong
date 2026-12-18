@@ -33,12 +33,26 @@ function cmdBooks() {
   return { code: 0, lines };
 }
 
+// overdue: phiếu chưa trả có hạn trước hôm nay; hạn sớm trước, cùng hạn thì theo mã phiếu.
+function cmdOverdue() {
+  const now = today();
+  const late = openLoans(readData('loans'))
+    .filter(l => l.due_date < now)
+    .sort((a, b) => (a.due_date === b.due_date ? a.code.localeCompare(b.code) : a.due_date.localeCompare(b.due_date)));
+  if (!late.length) return { code: 0, lines: ['Không có phiếu quá hạn'] };
+  return {
+    code: 0,
+    lines: late.map(l => `${l.code} | ${l.book} | ${l.reader} | hạn ${formatDate(l.due_date)} | trễ ${daysBetween(l.due_date, now)} ngày`),
+  };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Lệnh không có hoặc không biết: trả cách dùng, mã thoát 1.
 function run(params) {
   const [command, ...args] = params;
   if (command === 'books') return cmdBooks();
+  if (command === 'overdue') return cmdOverdue();
   return { code: 1, errors: USAGE };
 }
 
